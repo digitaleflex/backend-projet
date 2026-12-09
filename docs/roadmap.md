@@ -1,71 +1,40 @@
-# Feuille de route
+# Roadmap — RELAYFORGE
 
-Cette roadmap sera détaillée quand le besoin métier sera formalisé.
+Roadmap indicative pour un développeur principal. Les semaines sont des repères, pas des engagements de livraison.
 
-## Phase 0 — Cadrage
+| Période | Résultat | Livrables |
+|---|---|---|
+| Semaines 1–2 | Fondation | Go, configuration, PostgreSQL, migrations, CI, Docker |
+| Semaines 3–4 | Tenant et accès | Organisations, memberships, RBAC, projets, API keys |
+| Semaines 5–6 | Ingestion durable | Events, idempotence, outbox, OpenAPI |
+| Semaines 7–8 | Première livraison | Endpoints, subscriptions, worker, HMAC, attempts |
+| Semaines 9–10 | Résilience | Retry, leases, DLQ, replay, circuit breaker |
+| Semaines 11–12 | Exploitabilité | OTel, Prometheus, Grafana, alertes, runbooks |
+| Semaines 13–14 | Durcissement | tests sécurité, concurrence, charge, restauration |
+| Semaines 15–16 | Pré-lancement | documentation, SDK TypeScript initial, staging, release |
 
-- [ ] Décrire problème métier et proposition de valeur.
-- [ ] Décrire acteurs, parcours et cas d'usage.
-- [ ] Formaliser règles métier et cas limites.
-- [ ] Définir données, sensibilité et conservation.
-- [ ] Définir volumes, pics, disponibilité, RPO et RTO.
-- [ ] Lister intégrations et contraintes réglementaires.
-- [ ] Décider mono-tenant ou multi-tenant avec justification.
+## Jalons de validation
 
-**Livrable :** cahier des charges fonctionnel et critères d'acceptation.
+### M1 — Événement durable
+Un producteur peut envoyer un événement ; le système le persiste avec idempotence et outbox.
 
-## Phase 1 — Décisions techniques
+### M2 — Livraison vérifiable
+Un endpoint abonné reçoit le payload signé ; chaque tentative est historisée.
 
-- [ ] Choisir langage, framework et gestionnaire de paquets.
-- [ ] Choisir base et stratégie de migration.
-- [ ] Valider les ADR.
-- [ ] Définir contrat API et erreurs.
-- [ ] Définir authentification et autorisation.
-- [ ] Définir modules et stratégie de tests.
+### M3 — Résilience démontrée
+Les erreurs temporaires déclenchent retry, les erreurs permanentes vont en dead-letter, les tâches expirées sont récupérées.
 
-**Livrable :** dossier d'architecture validé.
+### M4 — Exploitation contrôlée
+Les métriques, alertes, sauvegardes et procédures de restauration sont testées.
 
-## Phase 2 — Fondation exécutable
+### M5 — Produit intégrable
+OpenAPI et exemples permettent une intégration sans intervention manuelle de l'équipe.
 
-- [ ] Initialiser l'application et verrouiller les dépendances.
-- [ ] Ajouter configuration typée et validation au démarrage.
-- [ ] Ajouter endpoint de santé.
-- [ ] Ajouter logs structurés et request ID.
-- [ ] Configurer la base et la première migration.
-- [ ] Configurer lint, types et tests.
-- [ ] Ajouter Docker et CI.
+## Critères de sortie MVP
 
-**Livrable :** service minimal exécutable et testé.
-
-## Phase 3 — Premier cas d'usage
-
-- [ ] Implémenter un flux métier prioritaire.
-- [ ] Ajouter validation, autorisation et persistance.
-- [ ] Documenter l'API.
-- [ ] Ajouter tests unitaires, intégration et E2E.
-- [ ] Instrumenter latence et erreurs.
-
-**Livrable :** fonctionnalité utilisable de bout en bout.
-
-## Phase 4 — Préproduction
-
-- [ ] Revue sécurité.
-- [ ] Test de charge représentatif.
-- [ ] Test de restauration.
-- [ ] Déploiement staging.
-- [ ] Smoke tests et rollback documenté.
-- [ ] Revue alertes et runbooks.
-
-**Livrable :** release candidate.
-
-## Phase 5 — Production et évolution
-
-- [ ] Définir SLO/SLI avec le propriétaire du produit.
-- [ ] Déployer avec procédure de retour arrière.
-- [ ] Suivre erreurs, latence, coût et adoption.
-- [ ] Prioriser selon les données d'usage.
-- [ ] Réévaluer les frontières des modules avant extraction de service.
-
-## Règle de priorité
-
-Le premier objectif est un cas d'usage vertical complet, pas une grande collection de composants techniques non utilisés.
+- Aucun défaut critique connu sur l'isolation tenant et SSRF.
+- Tests automatisés d'idempotence, outbox, retry, replay et récupération worker.
+- Contrat API versionné et validé.
+- Test de restauration réussi.
+- Mesures de charge reproductibles, avec environnement et payloads décrits.
+- Limites et sémantique at-least-once clairement documentées.

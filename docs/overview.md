@@ -1,43 +1,72 @@
-# Vue d'ensemble
+# RELAYFORGE — Vue d'ensemble
 
-## Contexte
+## Problème
 
-Le dépôt `digitaleflex/backend-projet` est destiné à accueillir un backend. Son nom ne permet pas d'identifier le produit ou son domaine métier. Aucune fonctionnalité métier n'est donc supposée dans ce document.
+Les applications SaaS, e-commerce, fintech et outils métiers doivent notifier des systèmes tiers lorsqu'un événement se produit : paiement confirmé, commande créée, facture émise, compte modifié, livraison mise à jour. Une intégration directe par webhook devient fragile lorsque s'accumulent les endpoints, erreurs réseau, expirations, doublons, secrets, reprises et besoins d'audit.
 
-## Vision cible
+## Produit
 
-Fournir une couche serveur qui expose les capacités métier par API, applique les règles et autorisations, persiste les données, communique avec des systèmes tiers et produit des informations exploitables pour l'exploitation.
+RelayForge est une infrastructure de livraison d'événements. Le producteur envoie un événement à RelayForge. La plateforme l'enregistre durablement, identifie les abonnements correspondants, crée les livraisons, tente les appels HTTP, conserve chaque tentative et applique les politiques de reprise.
 
-## Objectifs qualité
+## Utilisateurs et acteurs
 
-| Axe | Résultat attendu |
+- **Organisation / tenant :** entité cliente isolée.
+- **Développeur intégrateur :** crée projets, clés API, endpoints et schémas.
+- **Administrateur d'organisation :** gère membres, rôles et paramètres.
+- **Opérateur RelayForge :** surveille la plateforme et intervient selon les procédures d'exploitation.
+- **Producteur :** système appelant l'API d'ingestion.
+- **Endpoint consommateur :** URL HTTPS externe qui reçoit les événements.
+
+## Valeur apportée
+
+- Réduire le code d'intégration spécifique dans les applications clientes.
+- Rendre les échecs de livraison visibles et récupérables.
+- Garantir une trace consultable de l'événement et de ses tentatives.
+- Signer les requêtes et contrôler la rotation des secrets.
+- Permettre le rejeu explicite sans falsifier l'historique original.
+
+## Objectifs de conception
+
+| Dimension | Objectif |
 |---|---|
-| Fonctionnel | Règles métier centralisées et testables |
-| Sécurité | Authentification, autorisation, validation et audit |
-| Fiabilité | Transactions, idempotence lorsque nécessaire et reprise contrôlée |
-| Performance | Objectifs définis par cas d'usage et mesures |
-| Maintenabilité | Modules cohérents et dépendances maîtrisées |
-| Exploitabilité | Logs, métriques, traces et sauvegardes |
-| Évolutivité | Contrats versionnés et frontières explicites |
+| Durabilité | Ne retourner `202` qu'après commit de l'événement et de son outbox |
+| Fiabilité | Retry borné, backoff, jitter, DLQ et rejeu explicite |
+| Sécurité | Isolation tenant/projet, HMAC, SSRF protection, audit |
+| Observabilité | Event ID, delivery ID, correlation ID, métriques et traces |
+| DX | API documentée, exemples, SDK ultérieurs et erreurs cohérentes |
+| Exploitabilité | Déploiement reproductible, sauvegardes, runbooks |
 
-## Périmètre non confirmé
+## Périmètre MVP
 
-Ne sont pas encore établis : secteur, utilisateurs, facturation, application cliente, multi-tenancy, architecture événementielle, fournisseur cloud ou intégrations externes.
+- Organisations, utilisateurs, memberships et rôles simples.
+- Projets et environnements logiques (test/live).
+- API keys d'ingestion avec stockage sous forme de hash.
+- Endpoints HTTPS et secrets de signature.
+- Ingestion JSON avec idempotency key.
+- Persistance PostgreSQL et transactional outbox.
+- Routage simple par type d'événement et abonnement d'endpoint.
+- Worker de livraison HTTP avec HMAC.
+- Historique des tentatives, retry et dead-letter.
+- Rejeu manuel auditable.
+- OpenAPI, logs structurés, métriques et tests d'intégration.
 
-## Acteurs à préciser
+## Hors périmètre initial
 
-- Utilisateur final : consomme les capacités métier.
-- Administrateur métier : gère le fonctionnement fonctionnel.
-- Opérateur technique : déploie, surveille et dépanne.
-- Système externe : échange avec le backend par API ou webhook.
+- Kafka, Kubernetes, multi-région et microservices.
+- Livraison exactly-once vers des systèmes externes.
+- Routage visuel complexe, règles CEL/JS arbitraires.
+- Prédiction IA des pannes.
+- Facturation automatisée, plans complexes et marketplace d'intégrations.
+- SDK multiples avant stabilisation du contrat.
 
-## Questions de cadrage
+## Indicateurs à mesurer
 
-1. Quel problème métier le produit résout-il ?
-2. Quels sont les profils utilisateurs et leurs parcours ?
-3. Quelles données sont créées, consultées, modifiées et supprimées ?
-4. Quelles opérations sont sensibles ou irréversibles ?
-5. Quels volumes, pics et objectifs de disponibilité sont visés ?
-6. Quelles intégrations sont nécessaires ?
-7. Le produit est-il mono-organisation ou multi-tenant ?
-8. Quelles contraintes légales, contractuelles et de conservation s'appliquent ?
+- Taux de livraison réussie au premier essai.
+- Taux de succès final après retries.
+- Latence d'ingestion p50/p95/p99.
+- Délai entre acceptation et première tentative.
+- Âge du plus ancien événement en attente.
+- Taux d'erreurs par endpoint et par classe.
+- Volume de rejeux et d'événements en dead-letter.
+
+Aucun SLO de production ne doit être annoncé avant mesures sur une infrastructure définie.
