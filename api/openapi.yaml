@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: RelayForge API
+  version: 0.1.0
+  description: API initiale d'ingestion et de gestion des événements RelayForge.
+servers:
+  - url: https://api.relayforge.example
+    description: URL illustrative à remplacer au déploiement
+security:
+  - BearerApiKey: []
+paths:
+  /v1/events:
+    post:
+      operationId: ingestEvent
+      summary: Accepter un événement pour distribution asynchrone
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 255
+        - in: header
+          name: X-Correlation-ID
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestEventRequest'
+      responses:
+        '202':
+          description: Événement durablement accepté ; livraison asynchrone non terminée.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestEventResponse'
+        '400':
+          description: Requête invalide.
+        '401':
+          description: Clé API absente ou invalide.
+        '409':
+          description: Clé d'idempotence déjà utilisée avec un contenu différent.
+        '413':
+          description: Payload trop volumineux.
+        '422':
+          description: Type ou schéma d'événement invalide.
+        '429':
+          description: Limite de débit dépassée.
+        '500':
+          description: Erreur interne ; l'acceptation n'est pas confirmée.
+  /v1/events/{eventId}:
+    get:
+      operationId: getEvent
+      summary: Consulter un événement accepté
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Événement trouvé.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          description: Non authentifié.
+        '404':
+          description: Ressource inexistante ou non accessible.
+  /v1/endpoints:
+    get:
+      operationId: listEndpoints
+      summary: Lister les endpoints du projet
+      responses:
+        '200':
+          description: Liste des endpoints.
+        '401':
+          description: Non authentifié.
+    post:
+      operationId: createEndpoint
+      summary: Créer un endpoint de livraison
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEndpointRequest'
+      responses:
+        '201':
+          description: Endpoint créé.
+        '400':
+          description: Configuration invalide.
+        '401':
+          description: Non authentifié.
+        '422':
+          description: URL refusée par la politique de sécurité.
+  /v1/deliveries/{deliveryId}:
+    get:
+      operationId: getDelivery
+      summary: Consulter l'état et l'historique d'une livraison
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Livraison trouvée.
+        '404':
+          description: Ressource inexistante ou non accessible.
+  /v1/deliveries/{deliveryId}/replay:
+    post:
+      operationId: replayDelivery
+      summary: Demander un rejeu explicite
+      parameters:
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: Rejeu planifié ; une nouvelle exécution sera créée.
+        '403':
+          description: Permission insuffisante.
+        '404':
+          description: Ressource inexistante ou non accessible.
+components:
+  securitySchemes:
+    BearerApiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: RelayForge API key
+  parameters:
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    IngestEventRequest:
+      type: object
+      additionalProperties: false
+      required: [type, data]
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: payment.succeeded
+        schema_version:
+          type: integer
+          minimum: 1
+        data:
+          type: object
+          additionalProperties: true
+        occurred_at:
+          type: string
+          format: date-time
+    IngestEventResponse:
+      type: object
+      required: [event_id, status, accepted_at]
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          const: accepted
+        accepted_at:
+          type: string
+          format: date-time
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        status:
+          type: string
+          example: accepted
+        accepted_at:
+          type: string
+          format: date-time
+    CreateEndpointRequest:
+      type: object
+      additionalProperties: false
+      required: [url, event_types]
+      properties:
+        url:
+          type: string
+          format: uri
+        description:
+          type: string
+          maxLength: 500
+        event_types:
+          type: array
+          minItems: 1
+          items:
+            type: string

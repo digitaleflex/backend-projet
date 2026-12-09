@@ -1,22 +1,18 @@
-# ADR 0002 — Évaluer PostgreSQL comme base principale
+# ADR 0002 — Utiliser PostgreSQL comme source de vérité
 
-- Date : 2026-12-08
-- Statut : Proposed
+- Date : 2026-12-09
+- Statut : Accepted
 
 ## Contexte
+Les événements acceptés, les clés d'idempotence, les livraisons, les tentatives, les tâches outbox et les audits nécessitent cohérence transactionnelle, contraintes et historique durable.
 
-Le modèle métier n'est pas défini. Les structures, volumes et exigences de cohérence sont inconnus.
-
-## Décision proposée
-
-Prendre PostgreSQL comme candidat par défaut pour un domaine relationnel et transactionnel, sous réserve de validation par les cas d'usage.
+## Décision
+Utiliser PostgreSQL comme stockage primaire. Les événements et leurs entrées outbox sont écrits dans une transaction unique. pgx + sqlc et des migrations versionnées constituent l'accès SQL initial.
 
 ## Options
-
-- PostgreSQL : contraintes relationnelles, transactions et fonctions avancées.
-- MongoDB : pertinent si le domaine est naturellement orienté documents et si les besoins de cohérence sont compris.
-- Autre stockage : à considérer sur exigence précise.
+- PostgreSQL (retenu) : transactions, contraintes, JSONB et requêtes de réservation concurrente.
+- MongoDB : non retenu pour le cœur du MVP, car les invariants relationnels et transactions multi-entités sont centraux.
+- Redis : ne constitue pas un stockage durable de référence.
 
 ## Conséquences
-
-Le choix définitif exige un modèle de données, une stratégie de migration et des tests de charge représentatifs. Ne pas ajouter plusieurs bases sans besoin démontré.
+Le schéma, les index et les politiques de rétention doivent être testés. Le partitionnement n'est ajouté qu'après observation des volumes.
