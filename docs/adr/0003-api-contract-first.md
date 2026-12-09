@@ -1,18 +1,13 @@
-# ADR 0003 — Décrire le contrat API avec OpenAPI
+# ADR 0003 — Maintenir un contrat API OpenAPI versionné
 
-- Date : 2026-12-08
-- Statut : Proposed
+- Date : 2026-12-09
+- Statut : Accepted
 
 ## Contexte
+RelayForge est une infrastructure d'intégration destinée à des développeurs et systèmes externes. Les changements de contrat peuvent casser des intégrations clientes.
 
-Le backend pourra servir des clients web, mobiles ou partenaires. Les endpoints métiers ne sont pas encore connus.
-
-## Décision proposée
-
-Maintenir une spécification OpenAPI versionnée dans le dépôt dès la première API publique. Valider le document automatiquement en CI.
+## Décision
+Maintenir OpenAPI 3.1 dans `api/openapi.yaml`, valider le document en CI et versionner les routes publiques sous `/v1`.
 
 ## Conséquences
-
-**Positives :** contrat partageable, documentation navigable, génération de clients et détection des ruptures.
-
-**Négatives :** contrat à garder en cohérence avec le code ; il ne remplace pas les tests d'intégration.
+Le contrat est la référence de communication et de génération de documentation ; les tests d'intégration restent nécessaires pour vérifier que l'implémentation respecte le contrat.
